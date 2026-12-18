@@ -213,8 +213,10 @@ final class AppModel {
 
     /// From the loaded PR when there is one, as it is the freshest; a PR whose
     /// status is not known yet counts as open.
+    /// The summary first: Refresh keeps it current, while a loaded session
+    /// keeps the status it had when it loaded.
     func status(of reference: PullRequestReference) -> PullRequestStatus {
-        session(for: reference)?.review?.pullRequest.status ?? summaries[reference]?.status ?? .open
+        summaries[reference]?.status ?? session(for: reference)?.review?.pullRequest.status ?? .open
     }
 
     /// The open PRs in one sidebar group, in the saved order.
@@ -285,7 +287,7 @@ final class AppModel {
 
     /// "Fix the parser — owner/repo#12", or the reference until the title is known.
     func menuTitle(for reference: PullRequestReference) -> String {
-        guard let title = session(for: reference)?.review?.pullRequest.title ?? summaries[reference]?.title else {
+        guard let title = summaries[reference]?.title ?? session(for: reference)?.review?.pullRequest.title else {
             return reference.description
         }
         return "\(title) — \(reference)"
@@ -389,14 +391,42 @@ final class AppModel {
         inbox.filter { $0.isAuthored && !pullRequests.contains($0.reference) }
     }
 
-    /// ⌘R and the toolbar's Refresh: the inbox, and the status of everything
-    /// open.
+    /// ⌘R and the toolbar's Refresh: the inbox, the status of everything
+    /// open, and the pull request on screen.
     func refresh() async {
         async let inbox: Void = refreshInbox()
-        async let summaries: Void = refreshSummaries(of: pullRequests)
+        async let opened: Void = refreshOpenPullRequests()
         async let browsed: Void = refreshBrowser()
         async let comments: Void = checkComments()
-        _ = await (inbox, summaries, browsed, comments)
+        _ = await (inbox, opened, browsed, comments)
+    }
+
+    /// The statuses first: they hold each head commit, which says whether
+    /// the PR on screen has moved on since it loaded.
+    private func refreshOpenPullRequests() async {
+        await refreshSummaries(of: pullRequests)
+        guard !isBrowsing, let session = selectedSession, session.hasStarted else { return }
+        if hasNewCommits(session) || session.isFailed {
+            await load(session)
+        } else {
+            await session.loadThreads()
+        }
+    }
+
+    /// GitHub's head is not the one the session loaded. False while it is
+    /// loading, and when the head is not known.
+    private func hasNewCommits(_ session: ReviewSession) -> Bool {
+        guard let loaded = session.pullRequestReview?.pullRequest.head.sha,
+              let latest = summaries[session.reference]?.headSHA
+        else { return false }
+        return loaded != latest
+    }
+
+    /// Loads a session the first time it is shown, and again when a refresh
+    /// has since found new commits on it.
+    func show(_ session: ReviewSession) async {
+        guard !session.hasStarted || hasNewCommits(session) else { return }
+        await load(session)
     }
 
     /// Only when it is showing: otherwise it searches afresh when it is.
@@ -628,7 +658,11 @@ final class AppModel {
             return
         }
         session.fileOrder = fileOrder(for: session.reference.repositorySlug)
-        await session.load(with: loader, services: services)
+        // The sidebar shows the summary over the session, so fetch it again
+        // alongside: it is then no older than what the session loads.
+        async let summary: Void = refreshSummaries(of: [session.reference])
+        async let loaded: Void = session.load(with: loader, services: services)
+        _ = await (summary, loaded)
     }
 
     // MARK: File order

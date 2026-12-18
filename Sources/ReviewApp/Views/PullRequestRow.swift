@@ -8,8 +8,10 @@ struct PullRequestRow: View {
     let session: ReviewSession?
     let summary: PullRequestSummary?
 
-    private var title: String? { session?.review?.pullRequest.title ?? summary?.title }
-    private var author: String? { session?.review?.pullRequest.author ?? summary?.author }
+    /// The summary first, as Refresh updates it; a loaded session keeps what
+    /// it had when it loaded.
+    private var title: String? { summary?.title ?? session?.review?.pullRequest.title }
+    private var author: String? { summary?.author ?? session?.review?.pullRequest.author }
 
     private var byline: String {
         guard let author else { return reference.description }

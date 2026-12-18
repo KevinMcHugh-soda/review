@@ -175,6 +175,10 @@ final class ReviewSession {
         if case .loaded(let review) = phase { review } else { nil }
     }
 
+    var isFailed: Bool {
+        if case .failed = phase { true } else { false }
+    }
+
     /// Changes since last viewed are ready to show.
     var canShowChangesSinceViewed: Bool {
         if case .loaded = changesSinceViewed { true } else { false }
@@ -298,6 +302,9 @@ final class ReviewSession {
     }
 
     func load(with loader: ReviewLoader, services: AppServices) async {
+        // A reload reads the drafts back from disk: write any edit still
+        // waiting on its delayed save first. Nothing to write the first time.
+        saveNotesNow()
         let environment = services.environment
         notesStore = services.notes
         assistant = services.assistant

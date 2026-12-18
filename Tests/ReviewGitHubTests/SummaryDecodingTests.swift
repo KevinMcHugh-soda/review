@@ -18,7 +18,7 @@ struct SummaryDecodingTests {
     func decodes() throws {
         let json = #"""
             {"data": {
-              "pr0": {"pullRequest": {"title": "Ready", "state": "OPEN", "isDraft": false, "author": {"login": "dev"},
+              "pr0": {"pullRequest": {"title": "Ready", "state": "OPEN", "isDraft": false, "headRefOid": "abc123", "author": {"login": "dev"},
                 "latestOpinionatedReviews": {"nodes": [{"state": "CHANGES_REQUESTED"}, {"state": "APPROVED"}]}}},
               "pr1": {"pullRequest": {"title": "WIP", "state": "OPEN", "isDraft": true,
                 "latestOpinionatedReviews": {"nodes": [{"state": "CHANGES_REQUESTED"}]}}},
@@ -31,6 +31,8 @@ struct SummaryDecodingTests {
         #expect(summaries[references[0]]?.status == .open)
         #expect(summaries[references[0]]?.author == "dev")
         #expect(summaries[references[0]]?.isApproved == true)
+        #expect(summaries[references[0]]?.headSHA == "abc123")
+        #expect(summaries[references[1]]?.headSHA == nil)
         #expect(summaries[references[1]]?.isApproved == false)
         #expect(summaries[references[2]]?.isApproved == false)
         #expect(summaries[references[1]]?.author == "ghost")
@@ -46,5 +48,6 @@ struct SummaryDecodingTests {
         #expect(query.contains(#"pr0: repository(owner: "acme", name: "r") { pullRequest(number: 1)"#))
         #expect(query.contains("pr1: "))
         #expect(query.contains("latestOpinionatedReviews"))
+        #expect(query.contains("headRefOid"))
     }
 }

@@ -108,7 +108,7 @@ struct RootView: View {
                         max: Theme.filesMaxWidth
                     )
                     .task(id: session.reference) {
-                        if !session.hasStarted { await model.load(session) }
+                        await model.show(session)
                     }
             } else {
                 EmptyState(

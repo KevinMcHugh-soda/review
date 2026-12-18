@@ -35,6 +35,12 @@ are in their status group.
 The toolbar's Refresh (⌘R) runs the three searches and the open PRs' status
 query together. A refresh asked for while one is running (say, by tracking a
 repository) makes the running one go again when it ends.
+The sidebar shows those summaries over what an opened PR loaded, which is
+fixed at load time; loading a PR refetches its summary so neither is older.
+Each summary carries the head commit (`headRefOid`). When Refresh finds the
+PR on screen at a different head than it loaded, it reloads that PR (which
+shows what changed since the last view); otherwise it refetches only its
+threads. Other opened PRs that moved reload when next selected.
 
 ## Posting — as built
 

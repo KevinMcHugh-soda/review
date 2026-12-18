@@ -3,7 +3,7 @@ import ReviewCore
 import ReviewProcess
 
 extension GitHubClient {
-    /// The title, status, author and approval of each pull request, in one GraphQL request per
+    /// The title, status, author, approval and head commit of each pull request, in one GraphQL request per
     /// fifty — an alias per PR, since GraphQL has no "these PRs" lookup.
     /// One PR that cannot be seen leaves the rest: GitHub answers with partial
     /// data and an error, which `gh` reports as a failure but still prints.
@@ -29,7 +29,7 @@ extension GitHubClient {
     /// (`PullRequestReference` checks), so they are safe inside the quotes.
     static func summariesQuery(_ references: [PullRequestReference]) -> String {
         let fields = references.enumerated().map { index, reference in
-            #"pr\#(index): repository(owner: "\#(reference.owner)", name: "\#(reference.repository)") { pullRequest(number: \#(reference.number)) { title state isDraft author { login } latestOpinionatedReviews(first: 100) { nodes { state } } } }"#
+            #"pr\#(index): repository(owner: "\#(reference.owner)", name: "\#(reference.repository)") { pullRequest(number: \#(reference.number)) { title state isDraft headRefOid author { login } latestOpinionatedReviews(first: 100) { nodes { state } } } }"#
         }
         return "query {\n\(fields.joined(separator: "\n"))\n}"
     }
@@ -44,6 +44,7 @@ extension GitHubClient {
                 let title: String
                 let state: String
                 let isDraft: Bool
+                let headRefOid: String?
                 let author: Author?
                 let latestOpinionatedReviews: Reviews?
             }
@@ -63,7 +64,7 @@ extension GitHubClient {
             let isApproved = node.latestOpinionatedReviews?.nodes.contains { $0?.state == "APPROVED" } ?? false
             let summary = PullRequestSummary(
                 reference: reference, title: node.title, status: status,
-                author: node.author?.login ?? "ghost", isApproved: isApproved
+                author: node.author?.login ?? "ghost", isApproved: isApproved, headSHA: node.headRefOid
             )
             return (reference, summary)
         }

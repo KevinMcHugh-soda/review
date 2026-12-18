@@ -902,3 +902,24 @@ servers; `prepareNavigation` now stops them first. `Navigator.shutdown`
 forgets its servers before awaiting them, so a restart that interleaves with
 a stop is not dropped unstopped. New test: a navigator answers after
 `shutdown` with a fresh server.
+
+## Fix: Refresh left opened pull requests unchanged
+
+Refresh (⌘R) fetched every open PR's status and title, but the sidebar
+preferred a loaded session's copy, taken when the PR was opened: a PR merged
+or retitled after you opened it stayed in its old group with its old title
+however often you refreshed. The sidebar (`AppModel.status(of:)`, its title,
+`PullRequestRow`) now prefers the refreshed summary and falls back to the
+session. Loading a PR fetches its summary again alongside, so the summary is
+never older than what the session loaded.
+
+Refresh now also reloads the PR on screen when it has new commits. The status
+query asks for each PR's `headRefOid` (`PullRequestSummary.headSHA`); after
+it lands, a shown PR whose loaded head differs, or whose load failed, loads
+again (`AppModel.refreshOpenPullRequests`), and one that has not moved only
+fetches its comment threads again. Another opened PR found to have moved
+loads again when it is next selected (`AppModel.show`). A reload writes any
+draft still waiting on its delayed save before reading drafts back. Checked
+against GitHub that the query returns `headRefOid`, and by snapshot that an
+opened PR still loads; a refresh after a real push was not exercised in a
+scripted run. **Tests: 142.**
