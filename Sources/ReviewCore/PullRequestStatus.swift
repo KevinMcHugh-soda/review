@@ -33,19 +33,23 @@ public struct PullRequestSummary: Hashable, Sendable, Codable {
     public let author: String?
     /// Some reviewer's latest say on it is an approval.
     public let isApproved: Bool
+    /// The head commit, so a loaded PR can tell it has new commits.
+    public let headSHA: String?
 
     public init(
         reference: PullRequestReference,
         title: String,
         status: PullRequestStatus,
         author: String? = nil,
-        isApproved: Bool = false
+        isApproved: Bool = false,
+        headSHA: String? = nil
     ) {
         self.reference = reference
         self.title = title
         self.status = status
         self.author = author
         self.isApproved = isApproved
+        self.headSHA = headSHA
     }
 }
 
